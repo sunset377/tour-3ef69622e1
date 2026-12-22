@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>全屋 360° 漫游</title><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta name="format-detection" content="telephone=no"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#211b14;color:#fffaf0;font:14px/1.5 "Microsoft YaHei",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#scene,canvas,#shade{position:fixed;inset:0;width:100%;height:100%}#scene{cursor:grab;touch-action:none}#scene:active{cursor:grabbing}#shade{background:linear-gradient(#1b100565,transparent 17%,transparent 78%,#150b01a0);pointer-events:none}
+header,footer,.buttons,.bar{display:flex;align-items:center;gap:8px}
+header,footer{position:fixed;left:3.2%;right:3.2%;justify-content:space-between;pointer-events:none}header{top:max(24px,env(safe-area-inset-top))}footer{bottom:max(26px,env(safe-area-inset-bottom))}.buttons,button,nav{pointer-events:auto}button{color:inherit;background:none;cursor:pointer;border:0;font:inherit;white-space:nowrap;padding:10px 16px;border-radius:30px}button:focus-visible{outline:2px solid #fff}button:hover{background:#ffffff24}
+.brand{font:26px Georgia,SimSun,serif;letter-spacing:.12em;text-shadow:0 1px 6px #210b0e66}.sub{font:12px "Microsoft YaHei",sans-serif;letter-spacing:.2em;opacity:.85;margin-top:5px}
+.bar,.btn{border:1px solid #ffffff4d;background:#20170eb5;backdrop-filter:blur(18px);border-radius:40px}.bar{padding:4px;gap:1px}
+.on{background:#f9efdf!important;color:#483320}.btn{display:flex;align-items:center;gap:8px;height:44px;justify-content:center}.btn:hover{background:#352716e0}
+small{font-size:12px;letter-spacing:2px}#water{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);color:#fff9ec30;font-size:clamp(16px,1.6vw,33px);white-space:nowrap;letter-spacing:.25em;pointer-events:none}
+#hint{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);text-shadow:0 1px 6px #000;pointer-events:none;white-space:nowrap;transition:opacity .6s}
+#zoom button{font:21px Georgia;padding:6px 13px}#zoom #home{font:13px 'Microsoft YaHei';padding:8px}
+#zoom{min-width:132px}.compass{width:36px;height:36px;border:1px solid #fff8;border-radius:100%;display:grid;place-items:center;pointer-events:none}
+#needle{width:12px;height:25px;background:linear-gradient(#ffefd9 50%,#eec69461 50%);clip-path:polygon(50% 0,98% 50%,50% 100%,2% 50%)}
+#alt{position:fixed;inset:0;background:#1a140ff5;z-index:9;padding:3vh 3vw}#alt[hidden]{display:none}
+#alt div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#photo{display:block;object-fit:contain;width:94vw;height:77dvh;margin:1vh auto}#desc{font-size:14px;color:#ebd7bc;text-align:center}
+#wait{position:fixed;inset:0;background:#251a0f;display:grid;place-items:center;z-index:11}
+#start{font-size:13px;min-width:112px}#smallmark{padding-left:6px;text-shadow:0 1px 6px #000}
+#comp{display:flex;gap:12px;align-items:center}.hero{position:absolute;left:50%;transform:translateX(-50%)}
+@media(max-width:960px){#smallmark{display:none}.hero button{padding:10px 11px}}
+@media(max-width:740px){header{top:max(14px,env(safe-area-inset-top));align-items:flex-start}.brand{font-size:20px}.sub{font-size:10px;letter-spacing:1px}.btn{height:38px;font-size:12px;padding:6px 12px}#start{min-width:88px}#full{display:none}#hint{font-size:12px;bottom:121px}footer{bottom:max(65px,calc(env(safe-area-inset-bottom) + 56px))}.hero{bottom:-54px;width:max-content;max-width:98vw;justify-content:center}.hero button{font-size:12px;padding:9px min(2.25vw,12px)}#zoom{min-width:0}#zoom button{font-size:18px;padding:3px 11px}#zoom #home{padding:5px}#photo{height:70dvh}#desc{font-size:12px}}
+@media(max-height:520px){header{top:10px}footer{bottom:11px}#hint,#zoom,#comp,.sub{display:none}.hero{bottom:0}.hero button{padding:6px 11px}.btn{height:34px;font-size:12px}.brand{font-size:19px}#photo{height:67dvh}#desc{font-size:12px}}
+[hidden]{display:none!important}
+#rooms{display:flex;align-items:center;gap:9px;background:#fdf4e5;color:#412e1c;font-weight:bold;height:44px;box-shadow:0 2px 14px #21140324}
+#rooms svg{width:18px;height:18px}
+#menu{position:fixed;inset:0;z-index:8;background:#1b130cbd;backdrop-filter:blur(16px);overflow-y:auto;padding:max(25px,env(safe-area-inset-top)) 4vw 45px}
+#menu>section{max-width:1210px;margin:auto}
+#menu .row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 auto 20px}
+#menu h2{font:25px Georgia,SimSun,serif;letter-spacing:.1em;margin:0}
+#grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(198px,1fr))}
+#grid button{padding:0;overflow:hidden;border-radius:10px;background:#251a11;position:relative;border:1px solid #ffefd933;aspect-ratio:1.65}
+#grid button.current,#grid button:hover{outline:2px solid #f5d6a3;outline-offset:2px}
+#grid img{width:100%;height:100%;object-fit:cover;opacity:.93}
+#grid b{position:absolute;left:0;bottom:0;padding:22px 12px 9px;font-size:16px;width:100%;text-align:left;font-weight:400;background:linear-gradient(transparent,#120b06d6)}
+#grid i{font:italic 14px Georgia;margin-right:9px;color:#f3d3a7}
+#alt{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:3vh 4vw}
+#alt #photo{width:100%;height:100%;min-height:0;margin:0}
+#alt #desc{display:block;line-height:1.6}#alt #refbar{justify-content:center;gap:4px;flex-wrap:wrap}
+#refbar button{padding:7px 14px;background:#fff2}
+#comp{gap:4px}#comp button{font-size:22px;padding:3px 11px}#comp #roomlabel{font-size:14px;padding:7px 10px}
+#comp small{font:12px Georgia;color:#e3c396;margin-right:6px;letter-spacing:1px}
+#hint{font-size:13px;color:white;text-shadow:0 1px 3px #000,0 0 8px #000}
+#compassbadge{display:none}#wait{background:#21190fbd}#shade{background:linear-gradient(#0c060489,transparent 19%,transparent 72%,#0d0603aa)}
+#gridnote{font-size:12px;color:#edddc8;margin-top:18px}
+@media(max-width:1130px){.hero button{padding:9px 10px}#zoom{min-width:0}#comp #roomlabel{padding:7px 1px}}
+@media(max-width:930px){footer{bottom:max(68px,calc(env(safe-area-inset-bottom) + 61px))}.hero{bottom:-54px}.hero button{padding:8px 10px}#hint{bottom:127px}.sub{display:block}#comp{display:flex}#comp #roomlabel{font-size:13px}#zoom{display:flex}#start{min-width:0}#grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:630px){#grid{grid-template-columns:1fr 1fr;gap:11px}#grid b{font-size:14px;padding:20px 10px 6px}#menu h2{font-size:20px}.hero{max-width:98vw;width:max-content}.hero button{padding:9px 1.9vw}.buttons{gap:5px}#rooms,.buttons>.btn{font-size:12px;height:36px;padding:0 10px}#rooms{gap:5px}#rooms svg{width:15px}#hint{font-size:12px}.brand{font-size:17px}#start{min-width:0}#comp{gap:0}#alt #cap{font-size:13px}#alt #close{padding:5px 10px}#refbar button{font-size:12px;padding:6px 9px}.sub{font-size:10px}}
+@media(max-width:379px){.brand{font-size:15px}.sub{letter-spacing:0}#rooms svg{display:none}#rooms,.buttons>.btn{padding:0 7px}.hero button{padding:8px 1.4vw}}
+@media(max-height:520px){#zoom,.sub{display:none}#rooms,.buttons>.btn{height:34px;font-size:12px}.hero{position:static;transform:none}.hero button{padding:6px 9px}footer{bottom:11px}#grid{grid-template-columns:repeat(4,1fr)}#alt{gap:4px}#refbar button{padding:3px 9px}}
+@media(max-height:520px) and (max-width:680px){#comp{display:none}footer{justify-content:center}}
+#wait{font-size:15px;text-align:center;padding:8vw;letter-spacing:1px;background:#21180fea}#alt:after{content:attr(data-stamp);position:absolute;top:50%;left:50%;color:#ffffff42;pointer-events:none;transform:translate(-50%,-50%) rotate(-14deg);white-space:nowrap;font-size:clamp(16px,1.7vw,32px)}#grid img{pointer-events:none}body{overscroll-behavior:none;-webkit-touch-callout:none}#menu{overscroll-behavior:contain}#scene{touch-action:none}@media(max-width:470px){#wait{padding:5vw;font-size:14px}}@media(max-height:520px) and (min-width:650px){header,footer{left:max(3.2%,env(safe-area-inset-left));right:max(3.2%,env(safe-area-inset-right))}}</style>
+<div id="scene"><canvas aria-label="拖动环视当前空间"></canvas></div><div id="shade"></div>
+<header><div><div class="brand">全屋</div><div class="sub">客厅全景　/　设计预览</div></div>
+<div class="buttons"><button id="rooms"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>切换空间</button><button class="btn" id="compare">对照原图</button><button class="btn" id="start">▷ 环视</button><button class="btn" id="full">全屏</button></div></header>
+<div id="water">全屋　设计预览</div><div id="hint">拖动环视　·　双指或滚轮缩放　·　右上角换房间</div>
+<footer><div id="comp" class="bar"><button id="prev" aria-label="上一空间">‹</button><button id="roomlabel"></button><button id="next" aria-label="下一空间">›</button></div><nav class="hero bar"></nav>
+<div class="bar buttons" id="zoom"><button id="minus" aria-label="缩小">−</button><button id="home">复位</button><button id="plus" aria-label="放大">＋</button></div></footer>
+<div id="menu" hidden><section><div class="row"><h2>全屋漫游　<small>14 个视点</small></h2><button class="btn" id="exit">返回　×</button></div><div id="grid"></div><div id="gridnote">各空间为定点环视，未展示的角度按原图补全。尺寸和开门关系以现场复核为准。</div></section></div><div id="alt" hidden><div><span id="cap"></span><button class="btn" id="close">回到全景　×</button></div><img id="photo"><div id="refbar"></div><div id="desc"></div></div><div id="wait">正在展开全屋漫游…</div>
+<script>const notice=document.querySelector('#wait')
+function fail(s){notice.style.display='grid';notice.textContent='';let box=document.createElement('div');box.textContent=s;let b=document.createElement('button');b.className='btn';b.style.margin='18px auto';b.textContent='重新打开';b.onclick=()=>location.reload();box.appendChild(b);notice.appendChild(box)}
+async function startTour(){
+ const token=location.hash.slice(1).split(/[?&]/)[0]
+ if(!/^[a-f0-9]{40}$/.test(token))return fail('请从微信打开完整的分享链接')
+ if(!window.crypto?.subtle) return fail('请用新版微信、Safari 或 Chrome 打开')
+ const enc=new TextEncoder(),master=await crypto.subtle.importKey('raw',enc.encode(token),'HKDF',false,['deriveKey'])
+ const key=await crypto.subtle.deriveKey({name:'HKDF',salt:enc.encode('room-v1'),info:enc.encode('viewer')},master,{name:'AES-GCM',length:256},false,['decrypt'])
+ async function file(name){
+ for(let k=0;k<2;k++){
+  let ac=new AbortController(),timer=setTimeout(()=>ac.abort(),k?22000:12500)
+  try{let res=await fetch('./'+name+'.bin',{signal:ac.signal,credentials:'omit',cache:k?'reload':'default'})
+   if(!res.ok)throw Error()
+   let b=new Uint8Array(await res.arrayBuffer())
+   return await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:enc.encode(name)},key,b.subarray(12))
+  }catch(e){if(k)throw Error('网络较慢或链接不完整，请重试')}finally{clearTimeout(timer)}
+ }}
+ async function picture(name){let bytes=await file(name);return URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}))}
+ let firstImage=picture('r0').catch(()=>null)
+ const {rooms,thumbs,notes,captions,project}=JSON.parse(new TextDecoder().decode(await file('list')))
+ document.title=project+' · 全屋漫游';document.querySelector('.brand').textContent=project;document.querySelector('#water').textContent=project+'　设计预览'
+ let photoID=0,prevRef=null
+ outline()
+ function outline(){document.querySelector('#alt').setAttribute('data-stamp',project+'　设计预览')}
+
+const $=q=>document.querySelector(q),canvas=$('canvas'),scene=$('#scene'),R=Math.PI/180;
+const uri=s=>'data:image/jpeg;base64,'+s
+let nav=[],loc=[],idx=-1,requestId=0
+const title=i=>String(i+1).padStart(2,'0')
+function menu(show){stop();$('#menu').hidden=!show;if(show)$('#grid .current').focus();else $('#rooms').focus()}
+$('#grid').innerHTML=rooms.map((r,i)=>'<button><img alt="" src="'+uri(thumbs[i])+'"><b><i>'+title(i)+'</i>'+r.name+'</b></button>').join('')
+$('#grid').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{menu(false);switchTo(i)})
+$('#rooms').onclick=$('#roomlabel').onclick=()=>menu(true)
+$('#exit').onclick=()=>menu(false)
+$('#prev').onclick=()=>switchTo((idx+13)%14);$('#next').onclick=()=>switchTo((idx+1)%14)
+async function switchTo(i,first=false){
+ const id=++requestId
+ if(!first)stop()
+ let r=rooms[i];$('#wait').style.display='grid';$('#wait').textContent='正在打开'+r.name+'…'
+ try{
+ let a=new Image(),url=first?await firstImage:null
+ firstImage=null
+ url=url||await picture('r'+i)
+ try{a.src=url;await a.decode()}finally{URL.revokeObjectURL(url)}
+ let size=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),innerWidth<760?4096:8192)
+ if(a.width>size)a=await createImageBitmap(a,{resizeWidth:size,resizeHeight:size/2,resizeQuality:'high'})
+ if(id!==requestId){a.close?.();return}
+ if(tex)gl.deleteTexture(tex)
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+
+ a.close?.()
+ if(gl.getError()!==0)throw new Error('显存不足，请在电脑浏览器中打开')
+ idx=i;loc=r.views.map(v=>v.slice(1));$('nav').innerHTML=r.views.map(v=>'<button>'+v[0]+'</button>').join('')
+ nav=[...document.querySelectorAll('nav button')];nav.forEach((b,k)=>b.onclick=()=>go(k))
+ $('#grid').querySelectorAll('button').forEach((b,k)=>b.classList.toggle('current',i===k))
+ $('#roomlabel').innerHTML='<small>'+title(i)+' / 14</small>'+r.name
+ $('.sub').textContent=r.name+'　/　设计预览'
+ ;[yaw,pitch]=loc[0];zoom=Math.tan(50*R)/Math.tan(loc[0][2]*R/2);loaded=true;sizeIt();draw();$('#wait').style.display='none'
+ }catch(e){if(id===requestId)fail('未能加载'+r.name+'，请检查网络后重试')}
+}
+let yaw=-5.5,pitch=1,zoom=1,gl,pr,tex,locCam,locAsp,auto=false,anim=null,dirty=true,loaded=false,last=performance.now(),hf,near=0
+function delta(x){return ((x%360)+540)%360-180}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+function compile(type,code){
+ let sh=gl.createShader(type);gl.shaderSource(sh,code);gl.compileShader(sh)
+ if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(pr,sh)
+}
+async function boot(){
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});
+ if(!gl)throw Error('请用支持 WebGL 2 的 Edge 或 Chrome 浏览器打开')
+ pr=gl.createProgram()
+ compile(gl.VERTEX_SHADER,'#version 300 es\nout vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}')
+ compile(gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;in vec2 v;uniform sampler2D img;uniform vec3 cam;uniform float aspect;out vec4 c;void main(){vec3 d=normalize(vec3((v-.5)*2.*vec2(1.,1./aspect)*cam.z,1.));d.yz=mat2(cos(cam.y),-sin(cam.y),sin(cam.y),cos(cam.y))*d.yz;d.xz=mat2(cos(cam.x),-sin(cam.x),sin(cam.x),cos(cam.x))*d.xz;vec2 uv=vec2(.5+atan(d.x,d.z)/6.283185307,.5-asin(clamp(d.y,-1.,1.))/3.141592654);vec2 dx=dFdx(uv),dy=dFdy(uv);dx.x-=round(dx.x);dy.x-=round(dy.x);c=textureGrad(img,uv,dx,dy);}')
+ gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr))
+ gl.useProgram(pr);locCam=gl.getUniformLocation(pr,'cam');locAsp=gl.getUniformLocation(pr,'aspect')
+ await switchTo(0,true);setTimeout(hideHint,4800);requestAnimationFrame(tick)
+}
+function sizeIt(){if(!loaded)return;let k=Math.min(2,devicePixelRatio,3000/innerWidth,1980/innerHeight);canvas.width=Math.round(innerWidth*k);canvas.height=Math.round(innerHeight*k);gl.viewport(0,0,canvas.width,canvas.height);dirty=true}
+function draw(){
+ let aspect=canvas.width/canvas.height
+ hf=2*Math.atan(Math.min(Math.tan(50*R),aspect*Math.tan(46*R))/zoom)/R
+ gl.uniform3f(locCam,yaw*R,pitch*R,Math.tan(hf*R/2));gl.uniform1f(locAsp,aspect);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false
+
+ near=loc.map((p,i)=>[Math.abs(delta(p[0]-yaw)),i]).sort((a,b)=>a[0]-b[0])[0][1]
+ nav.forEach((btn,k)=>btn.classList.toggle('on',near===k))
+}
+function tick(t){let dt=Math.min(50,t-last);last=t
+ if(anim){let u=clamp((t-anim.time)/anim.d,0,1);let f=u*u*(3-2*u);yaw=anim.a+f*anim.da;pitch=anim.b+f*anim.db;zoom=anim.c+f*anim.dc;dirty=true;if(u===1)anim=null}
+ if(auto){yaw=delta(yaw+.007*dt);pitch+=(-2-pitch)*Math.min(1,.003*dt);dirty=true}
+ if(dirty)draw();requestAnimationFrame(tick)
+}
+function hideHint(){$('#hint').style.opacity=0}
+function stop(){hideHint();anim=null;auto=false;$('#start').textContent='▷ 环视'}
+function go(n){stop();let [a,b,f]=loc[n],da=delta(a-yaw);anim={time:performance.now(),d:420+Math.abs(da)*5,a:yaw,b:pitch,c:zoom,da,db:b-pitch,dc:Math.tan(50*R)/Math.tan(f*R/2)-zoom}}
+$('#home').onclick=()=>go(0)
+$('#start').onclick=()=>{if(auto)stop();else{stop();auto=true;$('#start').textContent='Ⅱ 暂停'}}
+function scale(f){stop();zoom=clamp(zoom*f,.87,2.75);dirty=true}
+$('#minus').onclick=()=>scale(.84);$('#plus').onclick=()=>scale(1.19)
+scene.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0012))}
+let fingers=new Map()
+function dist(){let [a,b]=fingers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+scene.onpointerdown=e=>{stop();scene.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)}
+scene.onpointermove=e=>{let old=fingers.get(e.pointerId);if(!old)return;let before=fingers.size>1?dist():1;fingers.set(e.pointerId,e)
+ if(fingers.size>1){if(before>4)scale(dist()/before);return}
+ yaw=delta(yaw-(e.x-old.x)*hf/innerWidth);pitch=clamp(pitch+(e.y-old.y)*hf/innerWidth,-90,90);dirty=true
+}
+scene.onlostpointercapture=scene.onpointerup=scene.onpointercancel=e=>fingers.delete(e.pointerId)
+async function photo(n){
+ let ids=rooms[idx].refs
+ const version=++photoID;$('#photo').removeAttribute('src');$('#photo').alt='正在打开原图…';$('#cap').textContent=captions[n];$('#desc').textContent=notes[n]
+ $('#refbar').innerHTML=ids.length<2?'':ids.map((k,i)=>'<button class="'+(k===n?'on':'')+'">'+(k===30?'壁炉参考':idx===2?'方案 '+('ABCD'[i]):'原图 '+(i+1))+'</button>').join('')
+ $('#refbar').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>photo(ids[i]))
+ try{const u=await picture("p"+n);if(version!==photoID){URL.revokeObjectURL(u);return}if(prevRef)URL.revokeObjectURL(prevRef);prevRef=u;$("#photo").src=u}catch(e){if(version===photoID)$("#desc").textContent="图片暂未加载，点原图按钮重试"}
+}
+$('#compare').onclick=()=>{stop();$('#alt').hidden=false;photo(loc[near][3]);$('#close').focus()}
+$('#close').onclick=()=>{photoID++;if(prevRef)URL.revokeObjectURL(prevRef);prevRef=null;$('#alt').hidden=true;$('#compare').focus()}
+if(!document.fullscreenEnabled)$('#full').hidden=true
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+document.onfullscreenchange=()=>{$('#full').textContent=document.fullscreenElement?'退出全屏':'全屏';sizeIt()}
+window.onresize=sizeIt;window.onkeydown=e=>{if(!$('#menu').hidden){if(e.key==='Escape')menu(false);return}if(!loaded)return;if(!$('#alt').hidden){if(e.key==='Escape')$('#close').click();return}
+ if(e.key.startsWith('Arrow')){stop();e.preventDefault();yaw+=e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0;pitch=clamp(pitch+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0),-90,90);dirty=true}
+ if(e.key==='Home')go(0);if(e.key==='+'||e.key==='=')scale(1.1);if(e.key==='-')scale(.91)}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('请重新加载全景')});await boot()
+}
+startTour().catch(e=>fail(e.message||'请检查网络后重新打开'))
+</script></html>
