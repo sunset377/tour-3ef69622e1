@@ -66,7 +66,7 @@ async function startTour(){
  if(!/^[a-f0-9]{40}$/.test(token))return fail('请从微信打开完整的分享链接')
  if(!window.crypto?.subtle) return fail('请用新版微信、Safari 或 Chrome 打开')
  const enc=new TextEncoder(),master=await crypto.subtle.importKey('raw',enc.encode(token),'HKDF',false,['deriveKey'])
- const key=await crypto.subtle.deriveKey({name:'HKDF',salt:enc.encode('room-v1'),info:enc.encode('viewer')},master,{name:'AES-GCM',length:256},false,['decrypt'])
+ const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('room-v1'),info:enc.encode('viewer')},master,{name:'AES-GCM',length:256},false,['decrypt'])
  async function file(name){
  for(let k=0;k<2;k++){
   let ac=new AbortController(),timer=setTimeout(()=>ac.abort(),k?22000:12500)
